@@ -1,0 +1,68 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a101d"><title>NitanRen — Posko Gambut NITAN</title><link rel="icon" type="image/svg+xml" href="nitanren-icon.svg"><link rel="stylesheet" href="vendor/leaflet/leaflet.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="chat.css"><script defer src="vendor/leaflet/leaflet.min.js"></script><link rel="stylesheet" href="instrument.css"><script defer src="estimate.js"></script><script defer src="analysis.js"></script><script defer src="map-heat.js"></script><script defer src="map.js"></script><script defer src="scene.js"></script><script defer src="chat.js"></script><script defer src="app.js"></script></head><body>
+<header><div class="wrap bar"><a class="brand" href="#utama" aria-label="NitanRen, beranda"><img class="brandMark" src="nitanren-icon.svg" width="38" height="38" alt=""><span class="brandName">Nitan<span>Ren</span></span></a><nav aria-label="Navigasi utama"><a class="active" aria-current="page" href="./">Dashboard</a><a href="alat.html">Alat</a></nav><span class="team">Nitan Ren</span></div></header>
+<main id="utama" class="wrap"><div class="intro"><div><h1>Dashboard Posko Pemantauan</h1><p>Pemeriksaan suhu bawah permukaan pasca pemadaman.</p></div>
+  <div class="chatDock" id="nitanChat">
+    <button class="chatLauncher" id="chatLauncher" type="button" aria-expanded="false" aria-controls="chatPanel">
+      <span class="chatRobot" aria-hidden="true"><span class="chatRobotFace"></span></span> Tanya Nitan
+    </button>
+    <section class="chatPanel" id="chatPanel" aria-labelledby="chatTitle" hidden>
+      <div class="chatHead" id="chatHead">
+        <span class="chatRobot" aria-hidden="true"><span class="chatRobotFace"></span></span>
+        <div class="chatHeading"><h2 id="chatTitle">Tanya Nitan</h2><span>Demo · jawaban berbasis aturan</span></div>
+        <button class="chatMove" id="chatMove" type="button" aria-label="Pindahkan panel chat" title="Geser panel atau klik untuk pindah sisi" aria-describedby="chatMoveHelp">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
+            <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+            <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+          </svg>
+        </button>
+        <span class="chatVisuallyHidden" id="chatMoveHelp">Geser panel dari bagian atas, klik untuk pindah sisi, atau gunakan tombol panah pada keyboard.</span>
+        <button class="chatClose" id="chatClose" type="button" aria-label="Tutup chat"><i data-icon="close"></i></button>
+      </div>
+      <div class="chatLog" id="chatLog" role="log" aria-label="Percakapan" tabindex="0">
+        <div class="chatMessage chatMessageAssistant">Halo! Saya bisa merangkum suhu, titik prioritas, dan perkiraan kedalaman dari data simulasi di dashboard.</div>
+      </div>
+      <div class="chatSuggestions" id="chatSuggestions" aria-label="Saran pertanyaan">
+        <button type="button">Titik mana yang paling panas?</button>
+        <button type="button">Berapa kedalaman zona panas?</button>
+      </div>
+      <form class="chatForm" id="chatForm">
+        <input id="chatInput" type="text" maxlength="240" aria-label="Pertanyaan untuk Nitan" placeholder="Tanya tentang titik atau suhu…" autocomplete="off" required>
+        <button type="submit" aria-label="Kirim pertanyaan"><i data-icon="send"></i></button>
+      </form>
+    </section>
+  </div>
+</div>
+<div class="layout"><section class="panel mapCard"><div class="panelHead"><h2><i data-icon="pin"></i> Peta titik</h2><div class="tabs" aria-label="Jenis peta"><button id="satellite" aria-pressed="true">Satelit</button><button id="streets" aria-pressed="false">Jalan</button></div></div>
+<div class="provinceFilters" id="provinceFilters" role="group" aria-label="Provinsi"></div>
+<div class="geoFrame"><div id="geo" aria-label="Peta titik simulasi berdasarkan koordinat"></div><button id="fitMap" title="Tampilkan semua titik">Semua titik</button><span class="heatMapBadge" id="heatMapBadge" hidden>Lapisan suhu simulasi</span></div><div class="caption mapCaption"><span id="mapCoord"></span><a id="mapLink" target="_blank" rel="noopener noreferrer">Buka di Google Maps</a></div></section>
+<section class="panel points"><div class="panelHead"><h2><i data-icon="pin"></i> Titik pemeriksaan</h2><span class="counter" id="siteCount"></span></div><div class="siteScope" id="siteScope"></div><div id="sites"></div><div class="heatKey"><span>Suhu tertinggi per titik</span><b data-heat="cool">&lt; 50 °C</b><b data-heat="warm">50–&lt;60 °C</b><b data-heat="hot">≥ 60 °C</b></div></section>
+<section class="panel viewer">
+  <div class="panelHead"><h2><i data-icon="cube"></i> Penampang 3D</h2></div>
+  <div class="viewerLayout">
+    <div class="sceneColumn">
+      <div class="viewport" id="view">
+        <canvas id="terrain" aria-label="Penampang gambut tiga dimensi. Geser model atau gunakan tombol rotasi."></canvas>
+        <canvas id="heatEffects" aria-hidden="true"></canvas>
+        <div class="plate"><span class="dot"></span><span id="sceneLabel"></span></div>
+        <div class="tools">
+          <button id="plus" aria-label="Perbesar" title="Perbesar">+</button>
+          <button id="minus" aria-label="Perkecil" title="Perkecil">−</button>
+          <button id="rotate" aria-label="Putar model" title="Putar model"><i data-icon="rotate"></i></button>
+          <button id="reset" aria-label="Reset tampilan" title="Reset tampilan"><i data-icon="target"></i></button>
+        </div>
+        <div class="corner" id="viewType"></div>
+      </div>
+      <div class="caption"><span><i data-icon="drag"></i>Geser untuk memutar</span><span>Skala kedalaman simulasi</span></div>
+    </div>
+    <aside class="analysisBody" id="temperatureAnalysis" aria-label="Estimasi kedalaman dan kondisi suhu">
+      <div class="analysisReadout" aria-live="polite" aria-atomic="true">
+        <div class="analysisLabel"><span class="analysisDashed" aria-hidden="true"></span> <span id="analysisThreshold"></span></div>
+        <strong id="analysisBoundary"></strong>
+        <p id="analysisBasis"></p>
+      </div>
+    </aside>
+  </div>
+</section>
+<section class="panel detail"><div class="panelHead"><h2><i data-icon="pulse"></i> Detail pemeriksaan</h2></div><div class="detailBody"><div class="tiny">TITIK TERPILIH</div><div class="stationTitle"><h3 id="stationName"></h3><span id="state"></span></div><div id="coords" class="coords"></div><div class="probeTitle">PROBE SUHU</div><div id="probes"></div><div class="gas"><span><i data-icon="wave"></i> Respons MQ-7</span><strong id="gas"></strong></div></div></section>
+</div></main></body></html>
