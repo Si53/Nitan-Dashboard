@@ -1,24 +1,27 @@
-function answerDashboardQuestion(question, {points, station, province, depths}) {
+function answerDashboardQuestion(question, {points, station, province, depths, live=false}) {
   const number = new Intl.NumberFormat('id-ID', {maximumFractionDigits:1});
-  const temperature = value => number.format(value) + ' °C';
+  const temperature = value => Number.isFinite(value) ? number.format(value) + ' °C' : 'belum terbaca';
   const scope = points.filter(point => !province || point.province === province);
   const pointId = question.match(/\b([a-z])\s*-?\s*(\d{2})\b/i);
-  const point = pointId ? points.find(({name}) =>
+  const tokens=question.toLowerCase().match(/[a-z0-9_-]+/g) ?? [];
+  const namedPoint=live?points.find(({name})=>tokens.includes(name.slice(6).toLowerCase())):undefined;
+  const point = namedPoint ?? (pointId ? points.find(({name}) =>
     name.endsWith(pointId[1].toUpperCase() + '-' + pointId[2])
-  ) : points[station];
+  ) : points.find(({name}) => name === station));
   const isDepthQuestion = /kedalaman|ambang|zona\s*panas|membara|smoldering|penguapan|menguap|pirolisis|arang|3d/i.test(question);
 
   if (pointId && !point) return 'Titik itu belum tersedia. Coba sebutkan ID yang tampil di daftar titik pemeriksaan.';
-  if (!pointId && !isDepthQuestion && /prioritas|tertinggi|terpanas|paling\s*panas|pemadaman/i.test(question)) {
+  if (!pointId && !namedPoint && !isDepthQuestion && /prioritas|tertinggi|terpanas|paling\s*panas|pemadaman/i.test(question)) {
     const hottest = scope.reduce((best, item) => item.peak > (best?.peak ?? -Infinity) ? item : best, null);
     if (!hottest) return 'Bacaan suhu belum tersedia untuk wilayah ini.';
     const count = scope.filter(item => item.peak >= 60).length;
     const location = province ?? 'semua provinsi';
     const summary = 'Suhu tertinggi di ' + location + ' ada di ' + hottest.name + ', ' +
       temperature(hottest.peak) + ' pada ' + hottest.depth + ' cm.';
-    return summary + (count ? ' Ada ' + count + ' titik yang mencapai ambang simulasi 60 °C.' :
-      ' Belum ada titik yang mencapai ambang simulasi 60 °C.');
+    return summary + (count ? ' Ada ' + count + ' titik yang mencapai ambang pemantauan 60 °C.' :
+      ' Belum ada titik yang mencapai ambang pemantauan 60 °C.');
   }
+  if (!point) return 'Belum ada titik pemeriksaan aktif yang dipilih.';
   if (/koordinat|lokasi/i.test(question)) {
     return point.name + ' berada di ' + point.province + ', pada koordinat ' +
       point.lat.toFixed(5) + ', ' + point.lon.toFixed(5) + '.';
@@ -26,6 +29,22 @@ function answerDashboardQuestion(question, {points, station, province, depths}) 
   if (isDepthQuestion) {
     const condition = thermalCondition(point.peak);
     const requestedLimit = question.match(/\b(\d+(?:[,.]\d+)?)\s*(?:°\s*c\b|derajat\b)/i);
+    if (!requestedLimit && !/pirolisis|arang|smoldering|membara/i.test(question)) {
+      const onset=estimateHeatOnset(depths,point.temperatures);
+      const limit=temperature(heatOnsetThreshold);
+      let estimate;
+      if (onset.status === 'already-hot') {
+        estimate='Probe terdangkal sudah mencapai ' + limit + ' pada ' + number.format(onset.depth) +
+          ' cm. Lapisan di atasnya belum terukur.';
+      } else if (onset.status === 'found') {
+        estimate='Ambang ' + limit + ' mulai tercapai pada ' + (onset.estimated ? 'sekitar ' : '') +
+          number.format(onset.depth) + ' cm di bawah permukaan.';
+      } else {
+        estimate=onset.status==='below' ? 'Suhu belum mencapai ' + limit + ' pada probe yang terukur.'
+          : 'Kedalaman pada ambang ' + limit + ' belum dapat diperkirakan.';
+      }
+      return point.name + '. ' + estimate + ' ' + condition.description;
+    }
     const limit = requestedLimit ? Number(requestedLimit[1].replace(',', '.')) : condition.limit;
     const crossings = thresholdCrossings(depths, point.temperatures, limit);
     const estimates = crossings.map(({depth, probes}) =>
@@ -37,12 +56,36 @@ function answerDashboardQuestion(question, {points, station, province, depths}) 
     return point.name + ' mencatat ' + temperature(point.peak) + ' pada ' + point.depth + ' cm. ' +
       explanation + ' ' + condition.description;
   }
-  if (pointId || /suhu|probe|kondisi|status|bacaan|ringkas|temperatur/i.test(question)) {
+  if (pointId || namedPoint || /suhu|probe|kondisi|status|bacaan|ringkas|temperatur/i.test(question)) {
     const probeSummary = depths.map((depth, i) => depth + ' cm (' + temperature(point.temperatures[i]) + ')');
     return 'Bacaan ' + point.name + ' pada ' + probeSummary.join(', ') + '. Suhu tertinggi ' +
       temperature(point.peak) + ' pada ' + point.depth + ' cm.';
   }
   return 'Coba tanyakan titik terpanas, perkiraan kedalaman, atau bacaan suatu titik, misalnya “Berapa suhu C-03?”';
+}
+
+function dashboardChatSnapshot(question, {points, station, province, depths, live}) {
+  const scope = points.filter(point => !province || point.province === province);
+  const selected = points.find(point => point.name === station);
+  const mentioned = points.find(point => question.toLowerCase().includes(point.name.slice(6).toLowerCase()));
+  const hottest = scope.reduce((best, point) => !best || point.peak > best.peak ? point : best, null);
+  const listed = [...new Set([selected, mentioned, hottest, ...scope.slice(0, 6)].filter(Boolean))];
+  return {
+    sumber: live ? 'Kiriman IoT' : 'Simulasi',
+    provinsi: province,
+    titik_terpilih: station ?? null,
+    total_titik: scope.length,
+    titik_terpanas: hottest?.name ?? null,
+    jumlah_mencapai_60_c: scope.filter(point => point.peak >= 60).length,
+    kedalaman_probe_cm: depths,
+    titik: listed.map(point => ({
+      nama: point.name,
+      suhu_c: point.temperatures.map(value => Number.isFinite(value) ? Math.round(value*10)/10 : null),
+      suhu_puncak_c: Math.round(point.peak*10)/10,
+      kedalaman_puncak_cm: point.depth,
+      ambang_60_c: estimateHeatOnset(depths, point.temperatures)
+    }))
+  };
 }
 
 function setupDashboardChat(getContext) {
@@ -53,6 +96,7 @@ function setupDashboardChat(getContext) {
   const move = document.getElementById('chatMove');
   const close = document.getElementById('chatClose');
   const log = document.getElementById('chatLog');
+  const source = document.getElementById('chatSource');
   const suggestions = document.getElementById('chatSuggestions');
   const form = document.getElementById('chatForm');
   const input = document.getElementById('chatInput');
@@ -61,6 +105,22 @@ function setupDashboardChat(getContext) {
   let position;
   let drag;
   let suppressMoveClick = false;
+  let sending = false;
+  let checked = false;
+
+  async function checkConnection() {
+    if (checked) return;
+    checked = true;
+    try {
+      const response = await fetch('/api/chat', {signal:AbortSignal.timeout(4000)});
+      const state = response.ok ? await response.json() : null;
+      if (!sending && source.textContent === 'Memeriksa koneksi AI…') {
+        source.textContent = state?.configured ? 'Hermes · siap' : 'Mode lokal · Hermes belum tersambung';
+      }
+    } catch {
+      if (!sending && source.textContent === 'Memeriksa koneksi AI…') source.textContent = 'Mode lokal · Hermes belum tersambung';
+    }
+  }
 
   function placePanel(left, top) {
     const viewportWidth = document.documentElement.clientWidth;
@@ -94,6 +154,7 @@ function setupDashboardChat(getContext) {
     panel.hidden = !open;
     launcher.setAttribute('aria-expanded', String(open));
     if (open) {
+      void checkConnection();
       positionPanel();
       close.focus({preventScroll:true});
       log.scrollTop = log.scrollHeight;
@@ -110,14 +171,43 @@ function setupDashboardChat(getContext) {
     speaker.textContent = fromUser ? 'Anda: ' : 'Nitan: ';
     message.append(speaker, text);
     log.append(message);
+    log.scrollTop = log.scrollHeight;
+    return message;
   }
 
-  function send(rawQuestion) {
+  async function send(rawQuestion) {
     const question = rawQuestion.trim();
-    if (!question) return;
+    if (!question || sending) return;
+    sending = true;
+    const context = getContext();
+    const controls = [...suggestions.querySelectorAll('button'), form.querySelector('button')];
+    controls.forEach(button => button.disabled = true);
     appendMessage(question, true);
-    appendMessage(answerDashboardQuestion(question, getContext()), false);
-    log.scrollTop = log.scrollHeight;
+    const pending = appendMessage('Menyiapkan jawaban…', false);
+    try {
+      const response = await fetch('/api/chat', {
+        method:'POST', headers:{'content-type':'application/json'}, signal:AbortSignal.timeout(34000),
+        body:JSON.stringify({question,context:dashboardChatSnapshot(question, context)})
+      });
+      const result = await response.json();
+      if (!response.ok || result.source !== 'hermes' || typeof result.answer !== 'string') {
+        if (response.status === 429) {
+          source.textContent = 'Mode lokal · batas penggunaan Hermes tercapai';
+          appendMessage('Batas penggunaan AI tercapai. Jawaban lokal: ' + answerDashboardQuestion(question, context), false);
+          return;
+        }
+        throw new Error('Hermes unavailable');
+      }
+      source.textContent = 'Hermes · DeepSeek V4.1 Flash';
+      appendMessage(result.answer, false);
+    } catch {
+      source.textContent = 'Mode lokal · Hermes belum tersambung';
+      appendMessage('Hermes belum bisa menjawab. Jawaban lokal: ' + answerDashboardQuestion(question, context), false);
+    } finally {
+      pending.remove();
+      sending = false;
+      controls.forEach(button => button.disabled = false);
+    }
   }
 
   launcher.addEventListener('click', () => setOpen(panel.hidden));
@@ -176,6 +266,7 @@ function setupDashboardChat(getContext) {
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
+    if (sending) return;
     send(input.value);
     input.value = '';
     input.focus({preventScroll:true});

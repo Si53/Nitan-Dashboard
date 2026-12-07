@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "event_type": "button_press",
+  "device_id": "NITAN-01",
+  "event_id": "01-boot9-000023",
+  "site_id": "UJI-01",
+  "measured_at": "2026-12-07T01:00:00.000Z",
+  "latitude": -6.97398,
+  "longitude": 107.63052,
+  "province": "Jawa Barat",
+  "temperature_c": [33.4, 49.7, 62.8],
+  "mq7_raw": 1928
+}

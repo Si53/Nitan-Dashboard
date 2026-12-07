@@ -30,7 +30,25 @@
   filter: none;
 }
 
-.chatLauncher[aria-expanded="true"] { border-color: var(--red); }
+.chatLauncher[aria-expanded="true"] {
+  border-color: var(--red);
+  box-shadow: 0 4px 14px #05091166, 0 0 15px #ff4b5833;
+}
+
+.chatStatusDot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: #ed243d;
+  box-shadow: 0 0 0 2px #ff30482b, 0 0 9px #ff324cb3;
+}
+
+.chatLauncher[aria-expanded="true"] .chatStatusDot {
+  background: #ff3048;
+  box-shadow: 0 0 0 3px #ff304840, 0 0 13px #ff3048cf;
+}
 
 .chatRobot {
   position: relative;
@@ -156,6 +174,8 @@
   border-radius: 11px 11px 3px 11px;
 }
 
+.chatMessageAssistant { white-space: pre-wrap; }
+
 .chatVisuallyHidden {
   position: absolute;
   width: 1px;
@@ -216,15 +236,32 @@
 
 .chatForm button:hover { background: #ff8589; color: #1a111c; }
 
+.chatForm button:disabled,
+.chatSuggestions button:disabled { opacity: .55; cursor: wait; }
+
 @media (max-width: 690px) {
   .intro { flex-wrap: wrap; }
   .chatDock { margin-left: auto; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .chatPanel:not([hidden]) { animation: chatOpen 140ms ease-out; }
+  .chatLauncher[aria-expanded="false"] {
+    animation: chatFloat 3.5s ease-in-out infinite;
+  }
+  .chatStatusDot { animation: chatGlow 2.2s ease-in-out infinite; }
+  .chatPanel:not([hidden]) { animation: chatOpen 200ms ease-out; }
+
+  @keyframes chatFloat {
+    0%, 75%, 100% { transform: translateY(0); }
+    38% { transform: translateY(-4px); }
+  }
+
+  @keyframes chatGlow {
+    50% { box-shadow: 0 0 0 5px #ff304850, 0 0 16px 2px #ff344dcc; }
+  }
+
   @keyframes chatOpen {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 }

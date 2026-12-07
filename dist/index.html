@@ -1,14 +1,15 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a101d"><title>NitanRen — Posko Gambut NITAN</title><link rel="icon" type="image/svg+xml" href="nitanren-icon.svg"><link rel="stylesheet" href="vendor/leaflet/leaflet.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="chat.css"><script defer src="vendor/leaflet/leaflet.min.js"></script><link rel="stylesheet" href="instrument.css"><script defer src="estimate.js"></script><script defer src="analysis.js"></script><script defer src="map-heat.js"></script><script defer src="map.js"></script><script defer src="scene.js"></script><script defer src="chat.js"></script><script defer src="app.js"></script></head><body>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a101d"><title>NitanRen — Posko Gambut NITAN</title><link rel="icon" type="image/svg+xml" href="nitanren-icon.svg"><link rel="stylesheet" href="vendor/leaflet/leaflet.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="chat.css"><link rel="stylesheet" href="stations.css"><script defer src="vendor/leaflet/leaflet.min.js"></script><link rel="stylesheet" href="instrument.css"><script defer src="estimate.js"></script><script defer src="analysis.js"></script><script defer src="map-heat.js"></script><script defer src="map.js"></script><script defer src="scene.js"></script><script defer src="chat.js"></script><script defer src="stations.js"></script><script defer src="iot.js"></script><script defer src="app.js"></script></head><body>
 <header><div class="wrap bar"><a class="brand" href="#utama" aria-label="NitanRen, beranda"><img class="brandMark" src="nitanren-icon.svg" width="38" height="38" alt=""><span class="brandName">Nitan<span>Ren</span></span></a><nav aria-label="Navigasi utama"><a class="active" aria-current="page" href="./">Dashboard</a><a href="alat.html">Alat</a></nav><span class="team">Nitan Ren</span></div></header>
 <main id="utama" class="wrap"><div class="intro"><div><h1>Dashboard Posko Pemantauan</h1><p>Pemeriksaan suhu bawah permukaan pasca pemadaman.</p></div>
   <div class="chatDock" id="nitanChat">
     <button class="chatLauncher" id="chatLauncher" type="button" aria-expanded="false" aria-controls="chatPanel">
+      <span class="chatStatusDot" aria-hidden="true"></span>
       <span class="chatRobot" aria-hidden="true"><span class="chatRobotFace"></span></span> Tanya Nitan
     </button>
     <section class="chatPanel" id="chatPanel" aria-labelledby="chatTitle" hidden>
       <div class="chatHead" id="chatHead">
         <span class="chatRobot" aria-hidden="true"><span class="chatRobotFace"></span></span>
-        <div class="chatHeading"><h2 id="chatTitle">Tanya Nitan</h2><span>Demo · jawaban berbasis aturan</span></div>
+        <div class="chatHeading"><h2 id="chatTitle">Tanya Nitan</h2><span id="chatSource" role="status">Memeriksa koneksi AI…</span></div>
         <button class="chatMove" id="chatMove" type="button" aria-label="Pindahkan panel chat" title="Geser panel atau klik untuk pindah sisi" aria-describedby="chatMoveHelp">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
             <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
@@ -20,49 +21,99 @@
         <button class="chatClose" id="chatClose" type="button" aria-label="Tutup chat"><i data-icon="close"></i></button>
       </div>
       <div class="chatLog" id="chatLog" role="log" aria-label="Percakapan" tabindex="0">
-        <div class="chatMessage chatMessageAssistant">Halo! Saya bisa merangkum suhu, titik prioritas, dan perkiraan kedalaman dari data simulasi di dashboard.</div>
+        <div class="chatMessage chatMessageAssistant" id="chatGreeting">Halo! Tanya tentang gambut, suhu, atau perkiraan kedalaman dari data simulasi di dashboard.</div>
       </div>
       <div class="chatSuggestions" id="chatSuggestions" aria-label="Saran pertanyaan">
         <button type="button">Titik mana yang paling panas?</button>
         <button type="button">Berapa kedalaman zona panas?</button>
       </div>
       <form class="chatForm" id="chatForm">
-        <input id="chatInput" type="text" maxlength="240" aria-label="Pertanyaan untuk Nitan" placeholder="Tanya tentang titik atau suhu…" autocomplete="off" required>
+        <input id="chatInput" type="text" maxlength="240" aria-label="Pertanyaan untuk Nitan" placeholder="Tanya tentang gambut atau suhu…" autocomplete="off" required>
         <button type="submit" aria-label="Kirim pertanyaan"><i data-icon="send"></i></button>
       </form>
     </section>
   </div>
 </div>
+<div class="iotBar">
+  <nav class="iotModes" aria-label="Sumber data">
+    <a href="./" id="demoMode" aria-current="page">Simulasi</a>
+    <a href="?mode=live" id="liveMode">Live IoT</a>
+  </nav>
+  <p id="liveStatus" role="status" hidden></p>
+</div>
 <div class="layout"><section class="panel mapCard"><div class="panelHead"><h2><i data-icon="pin"></i> Peta titik</h2><div class="tabs" aria-label="Jenis peta"><button id="satellite" aria-pressed="true">Satelit</button><button id="streets" aria-pressed="false">Jalan</button></div></div>
 <div class="provinceFilters" id="provinceFilters" role="group" aria-label="Provinsi"></div>
 <div class="geoFrame"><div id="geo" aria-label="Peta titik simulasi berdasarkan koordinat"></div><button id="fitMap" title="Tampilkan semua titik">Semua titik</button><span class="heatMapBadge" id="heatMapBadge" hidden>Lapisan suhu simulasi</span></div><div class="caption mapCaption"><span id="mapCoord"></span><a id="mapLink" target="_blank" rel="noopener noreferrer">Buka di Google Maps</a></div></section>
-<section class="panel points"><div class="panelHead"><h2><i data-icon="pin"></i> Titik pemeriksaan</h2><span class="counter" id="siteCount"></span></div><div class="siteScope" id="siteScope"></div><div id="sites"></div><div class="heatKey"><span>Suhu tertinggi per titik</span><b data-heat="cool">&lt; 50 °C</b><b data-heat="warm">50–&lt;60 °C</b><b data-heat="hot">≥ 60 °C</b></div></section>
+<section class="panel points">
+  <div class="panelHead sitesHead">
+    <div class="sitesTitle"><h2><i data-icon="pin"></i> Titik pemeriksaan</h2><span class="counter" id="siteCount"></span></div>
+    <button type="button" class="historyOpen" id="siteHistoryOpen" aria-haspopup="dialog"><i data-icon="history"></i> Riwayat penghapusan</button>
+  </div>
+  <div class="siteScope" id="siteScope"></div>
+  <div id="sites"></div>
+  <p class="sitesEmpty" id="sitesEmpty" hidden>Belum ada titik pemeriksaan aktif.</p>
+  <div class="heatKey"><span>Suhu tertinggi per titik</span><b data-heat="cool">&lt; 50 °C</b><b data-heat="warm">50–&lt;60 °C</b><b data-heat="hot">≥ 60 °C</b></div>
+</section>
 <section class="panel viewer">
   <div class="panelHead"><h2><i data-icon="cube"></i> Penampang 3D</h2></div>
+  <p class="sitesEmpty" id="viewerEmpty" hidden>Belum ada titik untuk ditampilkan.</p>
   <div class="viewerLayout">
     <div class="sceneColumn">
+      <div class="sceneReadout">
+        <strong id="sceneLabel"></strong>
+        <span id="viewType"></span>
+      </div>
       <div class="viewport" id="view">
-        <canvas id="terrain" aria-label="Penampang gambut tiga dimensi. Geser model atau gunakan tombol rotasi."></canvas>
+        <canvas id="terrain" aria-label="Penampang gambut tiga dimensi. Usap dua jari ke kiri atau kanan pada trackpad, tarik model, atau gunakan tombol putar."></canvas>
         <canvas id="heatEffects" aria-hidden="true"></canvas>
-        <div class="plate"><span class="dot"></span><span id="sceneLabel"></span></div>
+        <canvas id="terrainLabels" aria-hidden="true"></canvas>
+        <div class="sceneProbeRail" id="sceneProbes" aria-label="Suhu per kedalaman" role="group"></div>
+      </div>
+      <div class="caption sceneControls">
+        <span><i data-icon="drag"></i>Usap dua jari ke kiri atau kanan</span>
         <div class="tools">
           <button id="plus" aria-label="Perbesar" title="Perbesar">+</button>
           <button id="minus" aria-label="Perkecil" title="Perkecil">−</button>
           <button id="rotate" aria-label="Putar model" title="Putar model"><i data-icon="rotate"></i></button>
           <button id="reset" aria-label="Reset tampilan" title="Reset tampilan"><i data-icon="target"></i></button>
         </div>
-        <div class="corner" id="viewType"></div>
       </div>
-      <div class="caption"><span><i data-icon="drag"></i>Geser untuk memutar</span><span>Skala kedalaman simulasi</span></div>
     </div>
     <aside class="analysisBody" id="temperatureAnalysis" aria-label="Estimasi kedalaman dan kondisi suhu">
       <div class="analysisReadout" aria-live="polite" aria-atomic="true">
         <div class="analysisLabel"><span class="analysisDashed" aria-hidden="true"></span> <span id="analysisThreshold"></span></div>
         <strong id="analysisBoundary"></strong>
+        <span class="analysisNote" id="analysisNote"></span>
         <p id="analysisBasis"></p>
       </div>
     </aside>
   </div>
 </section>
-<section class="panel detail"><div class="panelHead"><h2><i data-icon="pulse"></i> Detail pemeriksaan</h2></div><div class="detailBody"><div class="tiny">TITIK TERPILIH</div><div class="stationTitle"><h3 id="stationName"></h3><span id="state"></span></div><div id="coords" class="coords"></div><div class="probeTitle">PROBE SUHU</div><div id="probes"></div><div class="gas"><span><i data-icon="wave"></i> Respons MQ-7</span><strong id="gas"></strong></div></div></section>
-</div></main></body></html>
+<section class="panel detail"><div class="panelHead"><h2><i data-icon="pulse"></i> Detail pemeriksaan</h2></div><p class="sitesEmpty" id="detailEmpty" hidden>Belum ada titik untuk diperiksa.</p><div class="detailBody" id="detailReadout"><div class="tiny">TITIK TERPILIH</div><div class="stationTitle"><h3 id="stationName"></h3><span id="state"></span></div><div id="coords" class="coords"></div><p class="measuredAt" id="measuredAt" hidden></p><div class="probeTitle">PROBE SUHU</div><div id="probes"></div><div class="gas"><span><i data-icon="wave"></i> Respons MQ-7</span><strong id="gas"></strong></div></div></section>
+</div></main>
+<dialog class="siteDialog historyDrawer" id="siteHistory" aria-labelledby="siteHistoryTitle">
+  <div class="siteDialogHead">
+    <h2 id="siteHistoryTitle"><i data-icon="history"></i> Riwayat penghapusan</h2>
+    <button class="siteDialogClose" id="siteHistoryClose" type="button" aria-label="Tutup riwayat penghapusan" autofocus><i data-icon="close"></i></button>
+  </div>
+  <p class="historyHint">Perubahan demo tersimpan di browser ini.</p>
+  <p class="sitesEmpty" id="siteHistoryStatus" role="status" hidden></p>
+  <p class="sitesEmpty" id="siteHistoryEmpty">Belum ada titik yang dihapus.</p>
+  <ul class="historyList" id="siteHistoryList"></ul>
+</dialog>
+<dialog class="siteDialog deleteConfirm" id="siteDeleteConfirm" aria-labelledby="siteDeleteTitle" aria-describedby="siteDeleteDescription">
+  <form method="dialog">
+    <h2 id="siteDeleteTitle"></h2>
+    <p id="siteDeleteDescription">Titik akan dihapus dari riwayat di browser ini. Setelah itu, titik tidak bisa dipulihkan melalui dashboard.</p>
+    <div class="historyActions">
+      <button class="historyAction" value="cancel" autofocus>Batal</button>
+      <button class="historyAction dangerAction" value="delete">Hapus permanen</button>
+    </div>
+  </form>
+</dialog>
+<div class="siteToast" id="siteToast" hidden>
+  <span id="siteToastText" role="status"></span>
+  <button type="button" class="historyAction" id="siteToastUndo" hidden>Urungkan</button>
+  <button type="button" class="siteDialogClose" id="siteToastClose" aria-label="Tutup pemberitahuan"><i data-icon="close"></i></button>
+</div>
+</body></html>
