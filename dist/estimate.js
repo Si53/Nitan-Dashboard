@@ -11,3 +11,23 @@ function thresholdCrossings(depths, readings, limit) {
   }
   return crossings;
 }
+
+const heatOnsetThreshold = 60;
+
+// Find the shallowest measured or interpolated start of the 60 °C zone.
+function estimateHeatOnset(depths, readings) {
+  const first = readings.findIndex(Number.isFinite);
+  if (first < 0) return {status:'unknown'};
+  if (readings[first] >= heatOnsetThreshold) {
+    return {status:'already-hot', depth:depths[first]};
+  }
+  const crossing = thresholdCrossings(depths, readings, heatOnsetThreshold)[0];
+  if (crossing) {
+    return {
+      status:'found',
+      depth:crossing.depth,
+      estimated:crossing.probes.length === 2
+    };
+  }
+  return {status:readings.every(Number.isFinite) && readings.length===depths.length ? 'below' : 'unknown'};
+}

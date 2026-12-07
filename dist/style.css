@@ -17,7 +17,7 @@
 @media(max-width:690px){.layout{grid-template-areas:"map" "sites" "scene" "detail"}.mapCaption{flex-wrap:wrap}.points .site{min-height:60px;padding:10px}.geoFrame{height:265px}}
 
 main.wrap { padding-bottom: 28px; }
-#heatEffects { position: absolute; inset: 0; pointer-events: none; }
+#heatEffects, #terrainLabels { position: absolute; inset: 0; pointer-events: none; }
 [data-heat="cool"] { --signal: #32d8ee; }
 [data-heat="warm"] { --signal: #ffd21f; }
 [data-heat="hot"] { --signal: #ff4355; }
@@ -151,10 +151,43 @@ main.wrap { padding-bottom: 28px; }
 .sceneColumn { display: flex; min-width: 0; flex-direction: column; }
 .sceneColumn .viewport {
   flex: 1 0 auto;
-  height: clamp(343px, 30vw, 455px);
+  height: clamp(365px, 32vw, 475px);
   background: transparent;
 }
-.sceneColumn .caption { border-top: 1px solid var(--line); }
+.sceneReadout {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 3px 12px; padding: 11px 13px 0; font-size: 12px; color: var(--muted);
+}
+.sceneReadout strong { color: #e4edf9; font-size: 13px; }
+.sceneProbeRail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sceneProbe {
+  position: absolute;
+  width: clamp(69px, 17%, 86px);
+  display: grid;
+  justify-items: start;
+  padding: 3px 6px;
+  min-height: 36px;
+  border: 1px solid var(--probe-color,#40516d);
+  border-radius: 5px;
+  background: #101827;
+  color: #d1dced;
+  font: 10px/1.35 var(--mono);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.sceneProbe strong { color: var(--probe-color); font-size: 12px; }
+.sceneProbe[aria-pressed="true"] { background: #1c2b41; box-shadow: inset 2px 0 var(--probe-color); }
+.sceneColumn .sceneControls { border-top: 1px solid var(--line); flex-wrap: wrap; }
+.sceneControls .tools { position: static; margin-left: auto; }
+.sceneControls .tools button { width: 34px; height: 34px; }
+@media (max-width: 460px) {
+  .sceneColumn .viewport { height: clamp(295px, 93vw, 365px); }
+}
+
 .analysisBody {
   display: grid;
   min-width: 0;
@@ -168,8 +201,9 @@ main.wrap { padding-bottom: 28px; }
 .analysisLabel { color: #b6c4d9; font-size: 12px; font-weight: 650; }
 .analysisReadout strong { color: #ffca98; font-size: 22px; line-height: 1.2; }
 .analysisReadout p { margin: 0; color: #c8d4e5; font-size: 13px; }
+.analysisNote { color: var(--muted); font-size: 12px; }
+.analysisNote[hidden] { display: none; }
 .analysisDashed { display: inline-block; width: 13px; margin-right: 3px; border-top: 2px dashed #ffca98; vertical-align: middle; }
-.viewer #heatEffects { opacity: .34; }
 @container (min-width: 548px) {
   .viewerLayout { grid-template-columns: minmax(0, 1fr) clamp(155px, 25cqw, 230px); }
   .analysisBody { padding: 14px 15px 32px 4px; }
@@ -192,7 +226,7 @@ main.wrap { padding-bottom: 28px; }
 }
 @container (min-width: 548px) {
   @media (prefers-reduced-motion: no-preference) {
-    .viewerLayout.is-visible .viewport canvas { animation: scene-to-left .34s ease-out; }
+    .viewerLayout.is-visible :is(.viewport canvas,.sceneProbeRail) { animation: scene-to-left .34s ease-out; }
     .viewerLayout.is-visible .analysisBody { animation: analysis-enter .34s ease-out; }
   }
 }
@@ -246,3 +280,21 @@ main.wrap { padding-bottom: 28px; }
 .points #sites { max-height: 272px; overflow-y: auto; scrollbar-color: #465a79 transparent; scrollbar-width: thin; }
 .points #sites .site[hidden] { display: none; }
 .probePin b { font-size: 9px; white-space: nowrap; }
+
+.iotBar {
+  display:flex; align-items:center; flex-wrap:wrap; gap:9px 14px; margin:0 0 14px;
+}
+.iotModes {
+  display:inline-flex; gap:3px; padding:3px; border:1px solid var(--line);
+  border-radius:9px; background:#101929;
+}
+.iotModes a {
+  display:block; border:0; border-radius:6px; min-height:34px;
+  padding:6px 12px; font-size:13px; white-space:nowrap;
+}
+.iotModes a:hover { background:#25354e; }
+.iotModes [aria-current="page"] { background:#2d3c56; color:var(--ink); }
+#liveStatus, .measuredAt { color:#b7c7de; font-size:13px; }
+.measuredAt { margin:7px 0 13px; }
+#liveStatus[hidden], .measuredAt[hidden], #siteHistoryOpen[hidden] { display:none; }
+.provinceFilters[hidden] { display:none; }

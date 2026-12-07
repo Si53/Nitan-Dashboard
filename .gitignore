@@ -1,0 +1,7 @@
+/dist/server/
+/dist/.openai/
+__pycache__/
+.venv/
+.env
+*.sqlite3
+*.sqlite3-*
